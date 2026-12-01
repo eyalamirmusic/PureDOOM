@@ -212,21 +212,21 @@ bool checkThing(Mobj* thing)
 }
 } // namespace
 
-bool Mobj::checkPosition(Vec2 target)
+bool Mobj::checkPosition(Vec2 destination)
 {
     auto& clip = clipping();
 
     clip.tmthing = this;
     clip.tmflags = flags;
 
-    clip.tmpos = target;
+    clip.tmpos = destination;
 
-    clip.tmbbox[boxTop] = target.y + clip.tmthing->radius;
-    clip.tmbbox[boxBottom] = target.y - clip.tmthing->radius;
-    clip.tmbbox[boxRight] = target.x + clip.tmthing->radius;
-    clip.tmbbox[boxLeft] = target.x - clip.tmthing->radius;
+    clip.tmbbox[boxTop] = destination.y + clip.tmthing->radius;
+    clip.tmbbox[boxBottom] = destination.y - clip.tmthing->radius;
+    clip.tmbbox[boxRight] = destination.x + clip.tmthing->radius;
+    clip.tmbbox[boxLeft] = destination.x - clip.tmthing->radius;
 
-    auto* newsubsec = pointInSubsector({target.x, target.y});
+    auto* newsubsec = pointInSubsector({destination.x, destination.y});
     clip.ceilingline = nullptr;
 
     // The base floor / ceiling is from the subsector that contains the point. Any
@@ -269,12 +269,12 @@ bool Mobj::checkPosition(Vec2 target)
     return true;
 }
 
-bool Mobj::tryMove(Vec2 target)
+bool Mobj::tryMove(Vec2 destination)
 {
     auto& clip = clipping();
 
     clip.floatok = false;
-    if (!checkPosition({target.x, target.y}))
+    if (!checkPosition({destination.x, destination.y}))
         return false; // solid wall or thing
 
     if (!(hasFlag(flags, MobjFlag::NoClip)))
@@ -304,7 +304,7 @@ bool Mobj::tryMove(Vec2 target)
     auto oldy = pos.y;
     floorz = clip.tmfloorz;
     ceilingz = clip.tmceilingz;
-    pos.setXY(target);
+    pos.setXY(destination);
 
     setPosition();
 
@@ -328,7 +328,7 @@ bool Mobj::tryMove(Vec2 target)
     return true;
 }
 
-bool Mobj::teleportMove(Vec2 target)
+bool Mobj::teleportMove(Vec2 destination)
 {
     auto& clip = clipping();
 
@@ -336,14 +336,14 @@ bool Mobj::teleportMove(Vec2 target)
     clip.tmthing = this;
     clip.tmflags = flags;
 
-    clip.tmpos = target;
+    clip.tmpos = destination;
 
-    clip.tmbbox[boxTop] = target.y + clip.tmthing->radius;
-    clip.tmbbox[boxBottom] = target.y - clip.tmthing->radius;
-    clip.tmbbox[boxRight] = target.x + clip.tmthing->radius;
-    clip.tmbbox[boxLeft] = target.x - clip.tmthing->radius;
+    clip.tmbbox[boxTop] = destination.y + clip.tmthing->radius;
+    clip.tmbbox[boxBottom] = destination.y - clip.tmthing->radius;
+    clip.tmbbox[boxRight] = destination.x + clip.tmthing->radius;
+    clip.tmbbox[boxLeft] = destination.x - clip.tmthing->radius;
 
-    auto* newsubsec = pointInSubsector({target.x, target.y});
+    auto* newsubsec = pointInSubsector({destination.x, destination.y});
     clip.ceilingline = nullptr;
 
     // The base floor/ceiling is from the subsector that contains the point. Any
@@ -375,7 +375,7 @@ bool Mobj::teleportMove(Vec2 target)
 
     floorz = clip.tmfloorz;
     ceilingz = clip.tmceilingz;
-    pos.setXY(target);
+    pos.setXY(destination);
 
     setPosition();
 

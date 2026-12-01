@@ -31,8 +31,13 @@ namespace Doom
 {
 struct Ticcmd
 {
-    char forwardmove = 0; // *2048 for move
-    char sidemove = 0; // *2048 for move
+    // signed char, not char: these are signed amounts (negative is backwards or
+    // left), and plain char is unsigned on some targets - aarch64 Linux among
+    // them - where a backward step read from a demo became a large forward one
+    // and every demo desynced within a few seconds. Vanilla's `char` meant
+    // signed because DOS and x86 said so; this spells it.
+    signed char forwardmove = 0; // *2048 for move
+    signed char sidemove = 0; // *2048 for move
     short angleturn = 0; // <<16 for angle delta
     short consistancy = 0; // checks for net game
     byte chatchar = 0;

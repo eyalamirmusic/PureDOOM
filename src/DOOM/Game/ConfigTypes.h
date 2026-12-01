@@ -50,8 +50,10 @@ struct ConfigDefault
     // process - which it must, since the engine reads it whenever a chat macro
     // fires and saveDefaults reads it back out to write the file.
     std::string_view* text_location = nullptr;
-    std::string default_text_value;
-    std::string text_value;
+    // `{}` initialisers like the members above, so a designated initialiser may
+    // leave them out without gcc's -Wmissing-field-initializers.
+    std::string default_text_value {};
+    std::string text_value {};
 
     void setText(std::string_view value)
     {

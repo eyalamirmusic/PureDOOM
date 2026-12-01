@@ -11,7 +11,9 @@ std::string hexString(int value)
     if (value < 0)
         out += '-';
 
-    auto magnitude = value < 0 ? -static_cast<unsigned int>(value)
+    // 0u - x rather than -x: the same modular negation (INT_MIN included), without
+    // MSVC's C4146 for a unary minus on an unsigned operand.
+    auto magnitude = value < 0 ? 0u - static_cast<unsigned int>(value)
                                : static_cast<unsigned int>(value);
 
     auto reversed = std::string {};
