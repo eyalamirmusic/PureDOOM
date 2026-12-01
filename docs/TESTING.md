@@ -4,8 +4,7 @@ The long form of `CLAUDE.md`'s **Testing** section: what each harness covers, ho
 sharp it was shown to be, and the bugs and toolchains that shaped the gates.
 
 ```bash
-cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug \
-      -DCPM_eacp_SOURCE=$HOME/Code/eacp-puredoom
+cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```

@@ -4,8 +4,7 @@ The long form of `CLAUDE.md`'s **Build** section: why the dependencies are wired
 the way they are, and how the shareware WAD arrives.
 
 ```bash
-cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug \
-      -DCPM_eacp_SOURCE=$HOME/Code/eacp-puredoom
+cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --target PureDoomEACP
 
 ./build/examples/EACP/PureDoomEACP.app/Contents/MacOS/PureDoomEACP
@@ -34,32 +33,25 @@ because only the app needs it (see `docs/AUDIO.md`). It brings miniaudio, RtMidi
 Miro with it; CPM dedupes by NAME, so its `EADataStructures` — reached through Miro —
 is the one the root already added, and nothing is fetched twice.
 
-eacp is fetched from GitHub via CPM. To co-develop against a local checkout, pass
-`-DCPM_eacp_SOURCE=$HOME/Code/eacp-puredoom`. Use `$HOME`, not `~` — CMake does not
-expand tildes, and a quoted `~/...` path silently configures against a non-existent
-directory.
+The build dirs in use are CLion's `cmake-build-debug` and `cmake-build-release`
+(both Ninja, neither setting `CPM_eacp_SOURCE`); `build` above is the generic
+spelling.
 
-**`-DCPM_eacp_SOURCE` is not required**, and what makes that true has changed. It
-used to be that everything the app needed was in eacp `main`. Today the app uses
-`GPU::RenderPass::bind` (the gap log's **I1**), which is on eacp's `puredoom`
-branch and not upstream — so the **root `CMakeLists.txt` fetches that branch**,
-`GIT_TAG puredoom`, and says at the call so it goes back to `main` when `bind`
-merges.
+eacp is fetched from GitHub via CPM at **`GIT_TAG develop`** (root
+`CMakeLists.txt`), and MakeASound likewise at `develop`. Everything the app uses,
+`GPU::RenderPass::bind` (the gap log's **I1**) included, is in eacp `develop`, so
+the old pin to eacp's `puredoom` branch is gone.
 
-**Pinning the branch there rather than leaving it to the flag is the point.** A
-developer with `-DCPM_eacp_SOURCE=$HOME/Code/eacp-puredoom` cannot tell the
-difference either way; CI has no local checkout and would have failed every row
-the moment the app was pushed. This repository's branch and eacp's move together
-(`EACP_PLAN.md`), and the only place that can be *checked* is the build that
-fetches rather than points.
+**`-DCPM_eacp_SOURCE` is not required.** To co-develop against a local checkout,
+pass `-DCPM_eacp_SOURCE=$HOME/Code/eacp`. Use `$HOME`, not `~` — CMake does not
+expand tildes, and a quoted `~/...` path silently configures against a
+non-existent directory.
 
-Measured rather than assumed: a scratch tree configured with **no**
-`CPM_eacp_SOURCE` at all — CI's own shape — builds every target including the app
-and passes all 121 tests in `Release`.
-
-`~/Code/eacp-puredoom` is still the checkout to co-develop in, and the flag is
-still what to use for it (see `EACP_PLAN.md` for why it is a second checkout at
-that path and not `~/Code/eacp`).
+**Pinning the branch in `CMakeLists.txt` rather than leaving it to the flag is the
+point.** A developer pointing the flag at a local checkout cannot tell the
+difference either way; CI has no local checkout and fails every row if the app
+needs something the fetched branch lacks. The only place that can be *checked* is
+the build that fetches rather than points.
 
 `doom-engine` and the tests were never affected either way — they link `eacp-core`
 only, which is why the `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF` loop builds against any

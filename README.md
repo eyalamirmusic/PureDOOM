@@ -39,8 +39,8 @@ cmake --build build --target PureDoomEACP
 ./build/examples/EACP/PureDoomEACP.app/Contents/MacOS/PureDoomEACP
 ```
 
-The GPU paths currently need eacp features that only exist on a local eacp
-branch; until they merge, configure with `-DCPM_eacp_SOURCE=$HOME/Code/eacp`.
+eacp is fetched at its `develop` branch, which has everything the app needs. To
+build against a local eacp checkout, add `-DCPM_eacp_SOURCE=$HOME/Code/eacp`.
 
 The engine needs no GPU and no eacp, so `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF`
 builds it and the tests alone.

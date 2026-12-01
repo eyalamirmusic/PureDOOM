@@ -170,23 +170,25 @@ Each compiles cleanly and fails silently. Full story in the file named.
 ## Build
 
 ```bash
-cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug \
-      -DCPM_eacp_SOURCE=$HOME/Code/eacp-puredoom
+cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --target PureDoomEACP
 ./build/examples/EACP/PureDoomEACP.app/Contents/MacOS/PureDoomEACP
 ```
 
-- Use `$HOME`, not `~` (CMake does not expand tildes). `CPM_eacp_SOURCE` is
-  optional: the root `CMakeLists.txt` fetches eacp's `puredoom` branch (it needs
-  `RenderPass::bind`); `~/Code/eacp-puredoom` is the co-development checkout.
+- The build dirs in use are CLion's `cmake-build-debug` and `cmake-build-release`
+  (Ninja, no `CPM_eacp_SOURCE`); substitute one for `build` here and below.
+- CPM fetches eacp (root `CMakeLists.txt`) and MakeASound
+  (`examples/EACP/CMakeLists.txt`) at their `develop` branches. To build against
+  a local eacp checkout, add `-DCPM_eacp_SOURCE=$HOME/Code/eacp` (optional; use
+  `$HOME`, not `~` — CMake does not expand tildes).
 - Targets: `doom-engine`, `PureDoomEACP`, `SimTests`, `PrimitiveTests`,
   `record-goldens`, `port-bench`, `nuked-opl3`, `doom-sim-probe`.
 - Options: `PUREDOOM_BUILD_TESTS`, `PUREDOOM_BUILD_EACP_EXAMPLE`.
   `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF` is the fast test loop (no GPU), but it never
   builds the app — keep a second build dir with the app on.
-- CI builds **Release**, every target, on macOS (universal) and Windows x64/ARM64
-  under MSVC and clang-cl, on every branch. Run `Release` once before trusting a
-  green `Debug`.
+- CI builds **Release**, every target, on macOS (universal), Windows x64/ARM64
+  under MSVC and clang-cl, and Linux ARM64 under GCC, on every branch. Run
+  `Release` once before trusting a green `Debug`.
 - Details: `docs/BUILD.md`.
 
 ## Testing
