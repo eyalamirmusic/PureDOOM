@@ -1,6 +1,6 @@
-# Builds every target and runs the whole suite on the five configurations this
-# project ships against: macOS as a universal binary, and Windows on both x64 and
-# ARM64 under both of its C++ toolchains.
+# Builds every target and runs the whole suite on the six configurations this
+# project ships against: macOS as a universal binary, Windows on both x64 and
+# ARM64 under both of its C++ toolchains, and Linux ARM64 under GCC.
 #
 # Two things this deliberately does that the previous workflow did not.
 #
@@ -104,8 +104,35 @@ jobs:
             cpp_compiler: clang-cl
             vcvars_arch: arm64
 
+          # ARM64 on purpose: plain `char` is unsigned on aarch64 Linux and
+          # signed on every other row here (Apple arm64 and MSVC both chose
+          # signed). Ticcmd's move fields were a plain char once, and every demo
+          # desynced within three seconds on this platform alone - this is the
+          # row that keeps that class of bug from coming back.
+          - name: Linux ARM64, GCC
+            os: ubuntu-24.04-arm
+            c_compiler: gcc
+            cpp_compiler: g++
+
     steps:
       - uses: actions/checkout@v4
+
+      # The build dependencies eacp's and MakeASound's own Linux CI install:
+      # Wayland, X11/XCB and the font stack for eacp's Graphics module, curl for
+      # its Network module (TestMain fetches the IWAD through it), and ALSA for
+      # MakeASound. No WebKit: this project configures eacp without its WebView.
+      - name: Install the Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config \
+            libasound2-dev libcurl4-openssl-dev \
+            libwayland-dev wayland-protocols libwayland-bin libxkbcommon-dev \
+            libdecor-0-dev \
+            libxcb1-dev libxcb-xkb-dev libxkbcommon-x11-dev \
+            libxcb-randr0-dev libxcb-xfixes0-dev libxcb-cursor-dev \
+            libxcb-icccm4-dev libxcb-xinput-dev libxcb-xtest0-dev \
+            libfreetype-dev libharfbuzz-dev libfontconfig-dev
 
       # Ninja on every row, so all five are single-config builds driven the same
       # way: CMAKE_BUILD_TYPE decides, and no step needs --config. It also keeps
