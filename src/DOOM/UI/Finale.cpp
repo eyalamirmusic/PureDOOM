@@ -327,8 +327,8 @@ void textWrite()
     {
         if (position == text.size())
             break;
-        auto c = text[position++];
-        if (c == '\n')
+        auto character = text[position++];
+        if (character == '\n')
         {
             cx = 10;
             cy += 11;
@@ -343,7 +343,11 @@ void textWrite()
         // preserved defects, which also says why this one is worth more attention
         // than vanilla's: hu_font is an Array, so the day a caller does pass user
         // text through here, Windows Debug asserts where 1993 drew a garbage glyph.
-        c = toUpper(static_cast<char>(c)) - HU_FONTSTART;
+        //
+        // An int, as in castPrint below: written back into a char, the `c < 0` half
+        // of the test depended on char's signedness, and was dead code wherever
+        // char is unsigned.
+        auto c = toUpper(character) - HU_FONTSTART;
         if (c < 0 || c > HU_FONTSIZE)
         {
             cx += 4;

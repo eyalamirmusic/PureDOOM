@@ -281,9 +281,9 @@ struct Mobj : Thinker
     // Movement clipping (vanilla p_map core): does this thing fit at (x, y), and the
     // commit of a move if it does. Bodies in Sim/Movement.cpp. The PIT_* blockmap
     // callbacks stay free functions there (the iterator takes their address).
-    bool checkPosition(Vec2 target);
-    bool tryMove(Vec2 target);
-    bool teleportMove(Vec2 target);
+    bool checkPosition(Vec2 destination);
+    bool tryMove(Vec2 destination);
+    bool teleportMove(Vec2 destination);
     bool thingHeightClip();
 
     // Hitscan, splash and sliding (vanilla p_map, past the movement core). Bodies in

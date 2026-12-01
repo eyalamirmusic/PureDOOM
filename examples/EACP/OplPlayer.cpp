@@ -119,9 +119,9 @@ OplPlayer::~OplPlayer() = default;
 
 int OplPlayer::modulatorRegister(int index) const
 {
-    auto bank = index / channelsPerBank == 0 ? 0 : secondBank;
+    auto bankOffset = index / channelsPerBank == 0 ? 0 : secondBank;
 
-    return bank + operatorOffsets[index % channelsPerBank];
+    return bankOffset + operatorOffsets[index % channelsPerBank];
 }
 
 int OplPlayer::carrierRegister(int index) const
@@ -131,9 +131,9 @@ int OplPlayer::carrierRegister(int index) const
 
 int OplPlayer::channelRegister(int index) const
 {
-    auto bank = index / channelsPerBank == 0 ? 0 : secondBank;
+    auto bankOffset = index / channelsPerBank == 0 ? 0 : secondBank;
 
-    return bank + index % channelsPerBank;
+    return bankOffset + index % channelsPerBank;
 }
 
 void OplPlayer::writeRegister(int reg, int value)

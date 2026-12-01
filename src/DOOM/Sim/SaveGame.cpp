@@ -314,8 +314,8 @@ void unArchiveThinkers()
     // on the level pool until the next level load, the freeing being split across two
     // lists; one owning list has no such gap.
     for (auto& thinker: thinkers)
-        if (auto* mobj = thinker->asMobj())
-            mobj->remove();
+        if (auto* existing = thinker->asMobj())
+            existing->remove();
 
     thinkers.clear();
 
