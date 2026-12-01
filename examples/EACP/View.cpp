@@ -59,6 +59,7 @@ View::View()
 
     prepareQuadShader(screenShader);
     prepareQuadShader(resolveShader);
+    prepareQuadShader(superResolveShader);
     prepareQuadShader(hudShader);
     prepareQuadShader(overlayShader);
     prepareQuadShader(wipeShader);
@@ -430,19 +431,45 @@ void View::resolveWorld(GPU::RenderPass& pass,
                         const Graphics::Rect& viewport,
                         float rows)
 {
-    auto scale = backingScale();
+    auto& shader = activeResolve();
+    auto world = worldTargetPixels();
 
-    resolveShader.setDestination(bounds, viewport);
-    resolveShader.targetSize = std::array {targetPixels.x, targetPixels.y};
+    // The target's own pixels per view point, rather than the window's: with
+    // supersampling on they are not the same number, and everything below is in
+    // the space the fetches are.
+    auto scale = backingScale() * (float) worldSamplesPerAxis;
+
+    shader.setDestination(bounds, viewport);
+    shader.targetSize = std::array {world.x, world.y};
 
     // One column and one row of DOOM's own frame, in this target's pixels: the
     // fuzz keeps 1993's grain however large the window is.
-    resolveShader.fuzzGrain = std::array {
-        viewport.w * scale / (float) Engine::screenWidth, viewport.h * scale / rows};
+    shader.fuzzGrain = std::array {viewport.w * scale / (float) Engine::screenWidth,
+                                   viewport.h * scale / rows};
 
-    resolveShader.fuzzPhase = (float) Engine::fuzzPhase();
+    shader.fuzzPhase = (float) Engine::fuzzPhase();
 
-    pass.draw(resolveShader);
+    pass.draw(shader);
+}
+int View::supersampleFor(const Graphics::Point& pixels) const
+{
+    if (!supersample)
+        return 1;
+
+    // A target neither backend would make is not a quality setting, it is a
+    // missing world - so an outsized window draws at its own resolution instead.
+    auto largest = std::max(pixels.x, pixels.y) * (float) supersampleFactor;
+
+    return largest > (float) maxTargetDimension ? 1 : supersampleFactor;
+}
+Graphics::Point View::worldTargetPixels() const
+{
+    return {targetPixels.x * (float) worldSamplesPerAxis,
+            targetPixels.y * (float) worldSamplesPerAxis};
+}
+ResolveShader& View::activeResolve()
+{
+    return worldSamplesPerAxis > 1 ? superResolveShader : resolveShader;
 }
 void View::ensureTargets()
 {
@@ -454,13 +481,24 @@ void View::ensureTargets()
     if (pixels.x < 1.0f || pixels.y < 1.0f)
         return;
 
-    if (worldTarget && pixels.x == targetPixels.x && pixels.y == targetPixels.y)
+    auto samples = supersampleFor(pixels);
+
+    if (worldTarget && pixels.x == targetPixels.x && pixels.y == targetPixels.y
+        && samples == worldSamplesPerAxis)
         return;
 
     targetPixels = pixels;
+    worldSamplesPerAxis = samples;
 
-    worldTarget.emplace(makeWorldTarget((int) pixels.x, (int) pixels.y));
+    // The world alone is oversized. The capture is the frame that reaches the
+    // screen, and the resolve has already averaged the world down into it, so
+    // drawing it larger would cost the memory and buy a second scaling of a
+    // picture that is already at the window's resolution.
+    auto world = worldTargetPixels();
+    worldTarget.emplace(makeWorldTarget((int) world.x, (int) world.y));
+
     resolveShader.world = *worldTarget;
+    superResolveShader.world = *worldTarget;
 
     captureTarget.emplace(makeScreenCapture((int) pixels.x, (int) pixels.y));
     captureShader.capture = *captureTarget;
@@ -722,6 +760,12 @@ void View::handleInputEvent(const Graphics::GameInputFrame& frame,
             if (event.code == KeyCode::F7 && isShiftHeld(frame))
             {
                 predictAim = !predictAim;
+                return;
+            }
+
+            if (event.code == KeyCode::F6 && isShiftHeld(frame))
+            {
+                supersample = !supersample;
                 return;
             }
 

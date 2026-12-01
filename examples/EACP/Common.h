@@ -40,10 +40,36 @@ inline float worldViewportShare(float rows)
 constexpr auto worldAspect = displayWidth / (viewRowsWithStatusBar * crtStretch);
 
 // The world is rendered into a texture rather than onto the screen, so its
-// pipelines have to name that texture's format instead of the drawable's - and
-// a texture pass is single-sampled whatever the view is (GPU::Frame::beginPass).
+// pipelines have to name that texture's format instead of the drawable's.
+//
+// Single-sampled, and it is the *port* that requires that rather than eacp:
+// GPU::TextureDescriptor::sampleCount would multisample a texture target and
+// resolve it, but a resolve averages, and what this target holds is palette
+// indices. The mean of index 100 and index 200 is index 150, which is an
+// unrelated colour. Supersampling below is the same idea done where averaging
+// is meaningful - after the palette lookup rather than before it.
 constexpr auto worldTargetFormat = GPU::TextureFormat::RGBA8Unorm;
 constexpr auto worldTargetSamples = 1;
+
+// How many world-target texels one screen pixel spans on each axis, so the
+// target is drawn at this many times the window's resolution and ResolveShader
+// averages the square of it back down.
+//
+// The averaging happens on *colours*: each of the four samples goes through its
+// own COLORMAP row and the palette first, and only then are they blended. That
+// is the one point in the frame where a mean means anything, which is why this
+// is the only form of antialiasing the index-space design admits - and why it
+// costs a whole extra pass's worth of fill rather than a resolve.
+//
+// Two rather than more because the cost is quadratic and four samples already
+// carries the edges; it is a compile-time constant because the tap pattern is
+// unrolled into the shader.
+constexpr auto supersampleFactor = 2;
+
+// The largest texture either backend will make, so a window big enough that the
+// supersampled target would not exist falls back to drawing at its own
+// resolution rather than losing the world entirely.
+constexpr auto maxTargetDimension = 16384;
 
 // The finished frame is composited into a texture of its own before it reaches
 // the screen, so that when a melt starts the frame it is sliding away is still

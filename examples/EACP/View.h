@@ -34,9 +34,9 @@ struct View final : GPU::GPUView
     void prepareShader(DoomShader& shader) const;
     void prepareQuadShader(ScreenQuadShader& shader);
 
-    // The three that draw into the world target rather than onto the screen: a
-    // texture pass is single-sampled whatever the view is, and a pipeline has to
-    // name the format of the attachment it writes.
+    // The three that draw into the world target rather than onto the screen: it
+    // is single-sampled whatever the view is (see worldTargetSamples), and a
+    // pipeline has to name the format of the attachment it writes.
     void prepareTargetShader(GPU::ShaderProgram& shader, GPU::BlendMode blend) const;
 
     void update(Threads::FrameTime) override;
@@ -110,9 +110,24 @@ struct View final : GPU::GPUView
                       const Graphics::Rect& viewport,
                       float rows);
 
-    // Both targets are created at the window's pixel size and rebuilt when that
-    // changes, which is the one thing that invalidates either.
+    // Both targets are rebuilt when the window's pixel size changes, or when the
+    // supersampling setting does - those being the only two things that
+    // invalidate either. The capture is always the window's own size; the world
+    // is that times worldSamplesPerAxis.
     void ensureTargets();
+
+    // supersampleFactor, or 1 where the setting is off or the target it asks for
+    // is larger than a texture can be.
+    int supersampleFor(const Graphics::Point& pixels) const;
+
+    // The world target's size, which is the window's times the samples per axis.
+    Graphics::Point worldTargetPixels() const;
+
+    // Whichever resolve program matches the target that was actually allocated.
+    // Reading it off worldSamplesPerAxis rather than off the setting is what
+    // keeps the tap pattern and the target from disagreeing on the frame the
+    // fallback above takes effect.
+    ResolveShader& activeResolve();
 
     // Whether the frame a running melt is sliding away is the capture rather
     // than the engine's 320x200 copy of it. False for a melt out of the title,
@@ -205,7 +220,14 @@ struct View final : GPU::GPUView
     ScreenShader screenShader;
     WorldShader worldShader;
     FuzzShader fuzzShader;
-    ResolveShader resolveShader;
+
+    // One per setting rather than one with a uniform: the tap pattern is
+    // unrolled when the shader compiles, so the number of samples is part of the
+    // program. Both are built at startup and the toggle picks between them,
+    // which also means switching costs no compile mid-game.
+    ResolveShader resolveShader {1};
+    ResolveShader superResolveShader {supersampleFactor};
+
     HudShader hudShader;
     HudFuzzShader hudFuzzShader;
     AutomapShader automapShader;
@@ -265,6 +287,17 @@ struct View final : GPU::GPUView
 
     // Shift+F8 flips between the GPU world renderer and the software frame.
     bool gpuWorld = true;
+
+    // Shift+F6 turns supersampling off, so the two can be held against each
+    // other on the same scene - which is the only way anything here is verified,
+    // there being no golden over a shader.
+    bool supersample = true;
+
+    // What the world target was actually built at, which is what the resolve has
+    // to agree with. Not the same question as `supersample`: a window large
+    // enough that the oversized target would exceed maxTargetDimension gets 1
+    // whatever the setting says.
+    int worldSamplesPerAxis = 1;
 
     // Whether a tic has run since the last frame was drawn, and so whether
     // anything the frame is built from has moved.

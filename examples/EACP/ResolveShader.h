@@ -40,9 +40,22 @@ inline constexpr auto fuzzColumnStep = 7;
 // distorted are still indices, so the distortion is vanilla's own - a COLORMAP
 // row applied to the frame behind the sprite - rather than an imitation of it in
 // colour space.
+//
+// **It is also the only place antialiasing can happen.** The target holds
+// indices, and no mean of two indices means anything, so neither multisampling
+// nor a linear filter is available to the world pass however large it is drawn.
+// Here, though, every sample has already been through its COLORMAP row and is
+// one palette lookup from being a colour - so a target drawn samplesPerAxis
+// times oversized is averaged down here, after that lookup, where a mean is
+// exactly what it looks like. samplesPerAxis of 1 is the pass as it was: one
+// tap, no average, nothing added to it.
 struct ResolveShader final : ScreenQuadShader
 {
-    ResolveShader() { compile(); }
+    explicit ResolveShader(int samplesPerAxisToUse)
+        : samplesPerAxis(samplesPerAxisToUse)
+    {
+        compile();
+    }
 
     void define() override
     {
@@ -58,13 +71,16 @@ struct ResolveShader final : ScreenQuadShader
         auto pixel = varying(float2(place.x() / viewSize.x() * targetSize.x(),
                                     place.y() / viewSize.y() * targetSize.y()));
 
-        auto x = boundedX(toInt(pixel.x()));
-        auto texel = fetch(world, int2(x, boundedY(toInt(pixel.y()))));
-
         // The table is indexed by the pixel's place in DOOM's own frame rather
         // than in the window's, so the grain stays the size it was in 1993
         // however large the window is, and the mark and the pixel it reads are
         // a whole frame row apart.
+        //
+        // Taken once for the whole fragment rather than once per sample, and
+        // deliberately: the grain is a quantisation that exists on purpose, and
+        // supersampling it would blur the one thing about the fuzz that is meant
+        // to look like 1993. What the samples do antialias is the spectre's
+        // silhouette, which is the mark in the target and is read per sample.
         auto column = toInt(pixel.x() / fuzzGrain.x());
         auto row = toInt(pixel.y() / fuzzGrain.y());
         auto slot =
@@ -74,15 +90,54 @@ struct ResolveShader final : ScreenQuadShader
             [this](auto... rows) { return array(constant(rows)...); }, fuzzTable);
 
         auto offset = offsets[min(max(slot, 0), fuzzTableSize - 1)];
-        auto beneath = fetch(
-            world, int2(x, boundedY(toInt(pixel.y() + offset * fuzzGrain.y()))));
+
+        // The block of target texels this one screen pixel covers. Snapped with
+        // floor rather than stepped out from the fragment's centre, so the
+        // blocks tile exactly even where the target's rounded size and the
+        // view's bounds do not divide evenly into one another.
+        auto taps = (float) samplesPerAxis;
+        auto baseX = floor(pixel.x() / taps) * taps;
+        auto baseY = floor(pixel.y() / taps) * taps;
+
+        auto sum = resolvedAt(baseX + 0.5f, baseY + 0.5f, offset);
+
+        for (auto down = 0; down < samplesPerAxis; ++down)
+        {
+            for (auto across = 0; across < samplesPerAxis; ++across)
+            {
+                if (across == 0 && down == 0)
+                    continue;
+
+                sum = sum
+                      + resolvedAt(baseX + ((float) across + 0.5f),
+                                   baseY + ((float) down + 0.5f),
+                                   offset);
+            }
+        }
+
+        setFragment(float4(sum / (taps * taps), 1.0f));
+    }
+
+    // One sample of the finished frame, taken all the way to a colour: the index
+    // the world left, or - where a spectre marked it - the index a whole frame
+    // row away through COLORMAP row 6, and then the menu's darkening and the
+    // palette. Everything the pass used to do for its single tap.
+    GPU::Float3 resolvedAt(const GPU::Float& x,
+                           const GPU::Float& y,
+                           const GPU::Float& offset)
+    {
+        auto column = boundedX(toInt(x));
+        auto texel = fetch(world, int2(column, boundedY(toInt(y))));
+
+        auto beneath =
+            fetch(world, int2(column, boundedY(toInt(y + offset * fuzzGrain.y()))));
 
         // Green is the mark FuzzShader left, and nothing else in the frame
         // writes it.
         auto fuzzed = remap(indexOf(beneath), constant(fuzzRow));
         auto index = select(texel.y() > 0.5f, fuzzed, indexOf(texel));
 
-        setPaletteFragment(darkened(index));
+        return paletteColor(darkened(index));
     }
 
     GPU::Int boundedX(const GPU::Int& x) { return bounded(x, targetSize.x()); }
@@ -98,7 +153,8 @@ struct ResolveShader final : ScreenQuadShader
     GPU::Uniform<GPU::Texture2D> world;
 
     // The target's size in pixels, and how many of them one column and one row
-    // of DOOM's 320x200 frame occupy.
+    // of DOOM's 320x200 frame occupy. Both are the *target's* pixels, so they
+    // carry the supersampling with them and neither can drift from it.
     GPU::Uniform<GPU::Float2> targetSize;
     GPU::Uniform<GPU::Float2> fuzzGrain;
 
@@ -106,6 +162,11 @@ struct ResolveShader final : ScreenQuadShader
     // distortion animates the way vanilla's does: it advances with the pixels
     // drawn, and stands still when no spectre is in view.
     GPU::Uniform<GPU::Float> fuzzPhase;
+
+    // How many target texels one screen pixel spans on each axis. Fixed when the
+    // shader compiles, the tap pattern being unrolled into it, which is why the
+    // view holds one of these per setting rather than switching a uniform.
+    int samplesPerAxis = 1;
 
     EACP_SHADER(viewSize,
                 dstOrigin,

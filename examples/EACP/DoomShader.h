@@ -55,10 +55,17 @@ struct DoomShader : GPU::ShaderProgram
     // Row 0 is the identity, so playing costs the lookup and nothing else.
     GPU::Float darkened(const GPU::Float& index) { return remap(index, darkenRow); }
 
+    // The colour an index resolves to, without writing it. Separate from
+    // setPaletteFragment because a supersampling resolve has several indices to
+    // turn into colours before it has one colour to write (ResolveShader).
+    GPU::Float3 paletteColor(const GPU::Float& index)
+    {
+        return fetch(palette, int2(texelOf(index), 0)).xyz();
+    }
+
     void setPaletteFragment(const GPU::Float& index)
     {
-        auto color = fetch(palette, int2(texelOf(index), 0));
-        setFragment(float4(color.xyz(), 1.0f));
+        setFragment(float4(paletteColor(index), 1.0f));
     }
 
     // The other thing a shader here can write: the index itself, unresolved.
