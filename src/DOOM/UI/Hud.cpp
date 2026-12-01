@@ -381,7 +381,11 @@ void hudTicker()
     auto& chat = hudChat();
     auto& plr = *hudState().plr;
 
-    char c;
+    // signed char, as vanilla's `char` was on the platforms it shipped on: the
+    // `c <= HU_BROADCAST` test below sends any chatchar of 128 and up (a chat
+    // macro carrying a non-ASCII byte) down the destination branch, and with a
+    // plain char that would depend on the target's char signedness.
+    signed char c;
 
     // tick down message counter if message is up
     if (msg.message_counter && !--msg.message_counter)
@@ -423,7 +427,7 @@ void hudTicker()
                 else
                 {
                     if (c >= 'a' && c <= 'z')
-                        c = static_cast<char>(
+                        c = static_cast<signed char>(
                             shiftxform[static_cast<unsigned char>(c)]);
                     auto rc = chat.w_inputbuffer[i].keyIn(c);
                     if (rc && c == KEY_ENTER)
