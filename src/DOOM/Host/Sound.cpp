@@ -121,7 +121,6 @@ static Array<int, 16> mus_channel_volumes = {
     127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
 
 [[maybe_unused]] static int looping = 0;
-static int musicdies = -1;
 
 // The number of internal mixing channels,
 //  the samples calculated for each mixing step,
@@ -941,8 +940,6 @@ void shutdownMusic() {}
 
 void playSong([[maybe_unused]] int handle, int looping)
 {
-    musicdies = gameClock().gametic + TICRATE * 30;
-
     mus_loop = looping != 0;
     mus_playing = true;
 }
