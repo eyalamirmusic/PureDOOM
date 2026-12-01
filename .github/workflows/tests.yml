@@ -134,11 +134,18 @@ jobs:
             libxcb-icccm4-dev libxcb-xinput-dev libxcb-xtest0-dev \
             libfreetype-dev libharfbuzz-dev libfontconfig-dev
 
-      # Ninja on every row, so all five are single-config builds driven the same
+      # Ninja on every row, so all six are single-config builds driven the same
       # way: CMAKE_BUILD_TYPE decides, and no step needs --config. It also keeps
       # clang-cl off the Visual Studio generator's ClangCL toolset, which is a
       # separately installable VS component and is documented as present on the
       # x64 image but not on the ARM64 one. Both images ship a standalone LLVM.
+      #
+      # The clang-cl put first on PATH is Visual Studio's own when it has one,
+      # and the standalone LLVM only otherwise - eacp's CI made the same move.
+      # The standalone LLVM moves on its own schedule, and an MSVC STL newer
+      # than it refuses to compile (STL1000: "expected Clang 22 or newer"),
+      # which is how the x64 image's LLVM 20 broke when MSVC 14.52 arrived.
+      # Visual Studio's clang-cl is the one its STL was released against.
       #
       # cl and clang-cl both need the MSVC command line - the toolchain on PATH,
       # and INCLUDE/LIB/LIBPATH pointing at it and at the Windows SDK. vcvarsall
@@ -159,7 +166,9 @@ jobs:
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSDIR=%%i"
           call "%VSDIR%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vcvars_arch }} || exit /b 1
-          if exist "%ProgramFiles%\LLVM\bin\clang-cl.exe" set "PATH=%ProgramFiles%\LLVM\bin;%PATH%"
+          set "LLVMBIN=%ProgramFiles%\LLVM\bin"
+          if exist "%VSDIR%\VC\Tools\Llvm\${{ matrix.vcvars_arch }}\bin\clang-cl.exe" set "LLVMBIN=%VSDIR%\VC\Tools\Llvm\${{ matrix.vcvars_arch }}\bin"
+          if exist "%LLVMBIN%\clang-cl.exe" set "PATH=%LLVMBIN%;%PATH%"
           >>"%GITHUB_ENV%" echo PATH=%PATH%
           >>"%GITHUB_ENV%" echo INCLUDE=%INCLUDE%
           >>"%GITHUB_ENV%" echo LIB=%LIB%
