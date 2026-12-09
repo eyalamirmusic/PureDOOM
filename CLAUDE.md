@@ -183,11 +183,14 @@ cmake --build build --target PureDoomEACP
   `$HOME`, not `~` — CMake does not expand tildes).
 - Targets: `doom-engine`, `PureDoomEACP`, `SimTests`, `PrimitiveTests`,
   `record-goldens`, `port-bench`, `nuked-opl3`, `doom-sim-probe`.
-- Options: `PUREDOOM_BUILD_TESTS`, `PUREDOOM_BUILD_EACP_EXAMPLE`.
+- Options: `PUREDOOM_BUILD_TESTS`, `PUREDOOM_BUILD_EACP_EXAMPLE`,
+  `PUREDOOM_UNITY_BUILD` (off; unity-builds every target, dependencies included —
+  test files keep their contents in a per-file namespace for it).
   `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF` is the fast test loop (no GPU), but it never
   builds the app — keep a second build dir with the app on.
 - CI builds **Release**, every target, on macOS (universal), Windows x64/ARM64
-  under MSVC and clang-cl, and Linux ARM64 under GCC, on every branch. Run
+  under MSVC and clang-cl, and Linux ARM64 under GCC, on every branch — as unity
+  builds under ccache (eacp's setup; only master pushes save the cache). Run
   `Release` once before trusting a green `Debug`.
 - **Web**: `emcmake cmake -G Ninja -B build-web -DCMAKE_BUILD_TYPE=Release`, then
   target `puredoom-web` lays out `build-web/web-site/` (WebGPU, IWAD embedded,

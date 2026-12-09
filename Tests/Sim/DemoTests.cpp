@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+namespace SimDemoTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -60,3 +62,4 @@ auto tDemoIsSubstantial = test("Sim/demoActuallySimulates") = []
     check(tookDamage, "the player took damage, so combat ran");
     check(peakMobjs > 100, "a level's worth of objects were thinking");
 };
+} // namespace SimDemoTests

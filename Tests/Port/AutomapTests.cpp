@@ -26,6 +26,8 @@
 #include <cmath>
 #include <vector>
 
+namespace PortAutomapTests
+{
 using namespace nano;
 using namespace PureDoom;
 
@@ -180,3 +182,4 @@ auto tAutomapSpansTheFrame = test("Port/automapSpansTheFrame") = []
           "the revealed walls are not scaled up out of all proportion");
 };
 } // namespace
+} // namespace PortAutomapTests

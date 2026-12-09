@@ -15,7 +15,8 @@ Targets: `doom-engine`, `PureDoomEACP`, `SimTests` and `PrimitiveTests`,
 renderer** in `docs/RENDERER.md`), `nuked-opl3` (the emulated OPL3 the music runs
 on, linked by the app *and* by `SimTests`), and `doom-sim-probe` (the static library
 holding `Tests/SimProbe.cpp`, which both test binaries link so the shim is compiled
-once). Two build options: `PUREDOOM_BUILD_TESTS` and `PUREDOOM_BUILD_EACP_EXAMPLE`.
+once). Three build options: `PUREDOOM_BUILD_TESTS`, `PUREDOOM_BUILD_EACP_EXAMPLE`
+and `PUREDOOM_UNITY_BUILD` (below).
 
 The tests need **no GPU**, so `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF` gives a fast loop.
 CI does *not* use it: it builds every target, app included, because compiling the app
@@ -56,6 +57,47 @@ the build that fetches rather than points.
 `doom-engine` and the tests were never affected either way — they link `eacp-core`
 only, which is why the `-DPUREDOOM_BUILD_EACP_EXAMPLE=OFF` loop builds against any
 checkout.
+
+## Unity builds and ccache
+
+`-DPUREDOOM_UNITY_BUILD=ON` compiles every target as a CMake unity build: ours
+(`doom-engine`, `PureDoomEACP`, the test binaries, `port-bench`) and every
+dependency's. It is named and defaulted the way eacp's `EACP_UNITY_BUILD`,
+MakeASound's `MAKEASOUND_UNITY_BUILD`, Miro's and ESIMD's are — **off**, because a
+unity build recompiles a whole batch per edit, the wrong trade for an edit-compile
+loop. Turned on, the root `CMakeLists.txt` sets `CMAKE_UNITY_BUILD` (which reaches
+the targets of dependencies that never ask for it: nuked-opl3, NanoTest, miniaudio,
+glslang) and sets those four projects' own flags, as normal variables so turning it
+off again undoes all of it.
+
+What it asks of the sources:
+
+- **Each test file's contents live in a namespace named for the file**
+  (`SimMathTests`, `PortGeometryTests`, …), with its `using namespace` lines inside
+  it. A batch is one translation unit, so a file-scope `using namespace Doom` met
+  another file's `using namespace PureDoom` (`Engine` became ambiguous), and
+  anonymous-namespace names repeated across files (`e1`, `m1`, `skillMedium`,
+  `one`, `half`, the `t…` test variables) collided.
+- **`gsLevel` is defined once**, in `Tests/DemoReplay.h`, rather than in each of the
+  automap, finale and intermission replay headers.
+- **The engine's warning flags are set on the target**, not per file: CMake keeps a
+  source with its own `COMPILE_OPTIONS` out of every batch.
+- **`Host/Host.cpp` stays out of the batches** (`SKIP_UNITY_BUILD_INCLUSION`): on
+  Windows it defines `_CRT_SECURE_NO_WARNINGS` and `NOMINMAX`, which only work
+  ahead of the first CRT header, and includes `<windows.h>`.
+
+A non-unity build is unchanged. Batches follow source-list order, so adding a file
+can move a collision into view; the fix is the same kind as above.
+
+**CI builds unity, under ccache**, on every row of `tests.yml` and in `pages.yml`,
+set up the way eacp's CI does it: `hendrikmuhs/ccache-action` (pinned to the same
+commit), one cache per row keyed by compiler and architecture, 1 GB each with
+`evict-old-files: job`, `CCACHE_DEPEND=1`, ccache as `CMAKE_<LANG>_COMPILER_LAUNCHER`
+(Objective-C++ too on macOS), ccache's own binary release on Windows (with eacp's
+`unzip` shim for the images that lack one), and `CCACHE_COMPILERCHECK` naming the
+Emscripten release on the web build. **Only a push to master saves a cache**; every
+other run, pull requests included, restores master's. The action prints the hit
+rate at the end of each job.
 
 ## The shareware WAD is fetched, not shipped
 

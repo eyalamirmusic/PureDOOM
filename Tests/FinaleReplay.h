@@ -65,9 +65,8 @@ constexpr auto finaleEpisode = 1;
 constexpr auto finaleMap = 8;
 constexpr auto finaleSkill = 2; // sk_medium
 
-// Doom::GameState::Level / Doom::GameState::Finale, as doomSimGameState reports them (the
-// Doom::GameState enum's first and third members).
-constexpr auto gsLevel = 0;
+// Doom::GameState::Finale, as doomSimGameState reports it (the Doom::GameState
+// enum's third member; gsLevel, the first, is in DemoReplay.h).
 constexpr auto gsFinale = 2;
 
 // Doom::GameMode's shareware, as doomSimGameMode reports it (the enum's first

@@ -1,5 +1,7 @@
 #include "../FinaleReplay.h"
 
+namespace SimFinaleTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -15,3 +17,4 @@ using namespace DoomTests;
 // building this golden, to confirm the M_Random the screen melt consumes (see
 // FinaleReplay.h) does not make the frames non-reproducible. Both runs matched.
 auto tFinale = test("Sim/finale") = [] { checkFinaleMatchesGolden(); };
+} // namespace SimFinaleTests

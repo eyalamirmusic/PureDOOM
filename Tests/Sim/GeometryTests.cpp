@@ -18,6 +18,8 @@
 #include <DOOM/Sim/Blockmap.h>
 #include <DOOM/Sim/MapGeometry.h>
 
+namespace SimGeometryTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -240,3 +242,4 @@ auto tBlockmapAddressing = test("Geometry/blockmapAddressing") = []
     check(bm.index(2, 1) == 1 * 4 + 2, "the flat index is row * width + column");
 };
 } // namespace
+} // namespace SimGeometryTests

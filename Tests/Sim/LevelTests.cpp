@@ -16,6 +16,8 @@
 
 #include "../Common.h"
 
+namespace SimLevelTests
+{
 using namespace nano;
 
 namespace
@@ -34,3 +36,4 @@ auto tGeometryWellFormed = test("Sim/levelGeometryIsWellFormed") = []
           "every cross-reference the loaders built lands inside its own vector");
 };
 } // namespace
+} // namespace SimLevelTests

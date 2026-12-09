@@ -34,11 +34,28 @@ jobs:
       group: pages-build-${{ github.head_ref || github.ref_name }}
       cancel-in-progress: true
 
+    # CCACHE_DEPEND as in tests.yml. em++ is the compiler ccache sees, a script
+    # emsdk writes afresh on every run, so ccache's default check, its
+    # modification time, would miss every object; CCACHE_COMPILERCHECK names
+    # the release instead, which pins the clang inside it. Keep the two
+    # versions in step - eacp's web lanes do the same.
     env:
+      CCACHE_DEPEND: '1'
+      CCACHE_COMPILERCHECK: string:emscripten-7.0.0
       EMSCRIPTEN_VERSION: 7.0.0
 
     steps:
       - uses: actions/checkout@v4
+
+      # One ccache, kept and saved exactly as tests.yml's rows are: only a push
+      # to master saves, and every other run restores master's.
+      - name: Set up the compiler cache
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
+        with:
+          key: web-emscripten-release
+          max-size: 1G
+          evict-old-files: job
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
       - name: Install Ninja and Emscripten
         run: |
@@ -64,11 +81,14 @@ jobs:
 
       # The tests are off on the web by default (the root CMakeLists.txt says
       # why), so this builds the engine and the app. Configure also fetches
-      # doom1.wad and checks its hash (examples/EACP/Web/Web.cmake).
+      # doom1.wad and checks its hash (examples/EACP/Web/Web.cmake). Unity
+      # builds and ccache as in tests.yml.
       - name: Configure
         run: >
           cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+          -DPUREDOOM_UNITY_BUILD=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       # The same warning report tests.yml makes for the native rows: counted,
       # not enforced.

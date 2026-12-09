@@ -31,6 +31,8 @@
 #include <span>
 #include <vector>
 
+namespace PortGeometryTests
+{
 using namespace nano;
 using namespace PureDoom;
 
@@ -338,3 +340,4 @@ auto tSpectresAreFuzzed = test("Port/spectresAreFuzzed") = []
           "the spectre's quad stands up like a billboard rather than lying flat");
 };
 } // namespace
+} // namespace PortGeometryTests

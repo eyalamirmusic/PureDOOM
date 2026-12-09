@@ -61,8 +61,8 @@ constexpr auto interEpisode = 1;
 constexpr auto interMap = 1;
 constexpr auto interSkill = 2; // sk_medium
 
-// Doom::GameState's members, as doomSimGameState reports them.
-constexpr auto gsLevel = 0;
+// Doom::GameState's members, as doomSimGameState reports them (gsLevel is in
+// DemoReplay.h).
 constexpr auto gsIntermission = 1;
 
 // Doom::IntermissionPhase, as doomSimIntermissionPhase reports it.

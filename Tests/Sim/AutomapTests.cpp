@@ -5,6 +5,8 @@
 
 #include <cstdint>
 
+namespace SimAutomapTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -64,3 +66,4 @@ auto tShapeTables = test("Automap/shapeTablesAreScaled") = []
     check(Doom::mapShapes().cheatPlayerArrow[0].a.x
           != Doom::mapShapes().cheatPlayerArrow[0].b.x);
 };
+} // namespace SimAutomapTests

@@ -13,6 +13,8 @@
 
 #include "../Common.h"
 
+namespace SimTextureTests
+{
 using namespace nano;
 
 namespace
@@ -53,3 +55,4 @@ auto tTextureDirectory = test("Sim/textureDirectoryDecodes") = []
     check(doomSimTexturePatchOriginY(tekwall, 0) == -8);
 };
 } // namespace
+} // namespace SimTextureTests
