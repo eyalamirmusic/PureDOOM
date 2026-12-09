@@ -211,3 +211,18 @@ modified from here. Found while wiring audio, in the order the port hit them.
    are two bytes and everything else is three. A `MIDI::fromBytes` (or a
    `messageLength(status)`) would put that table in one place. Minor; the port spells
    it out at `Audio::sendMidi`.
+
+6. **On the web, the default output device reports no channels.** miniaudio's Web
+   Audio backend describes its one device with `channels = 0`, meaning *any*, and
+   `buildDeviceInfo` takes the largest native channel count as the device's, so
+   `getDefaultOutputDevice()` returns a device with `outputChannels == 0` that
+   opens and plays stereo perfectly well. A caller checking for an output device,
+   as this port did, concludes there is none and runs silent. Reporting 2 (or the
+   `AudioContext`'s `destination.maxChannelCount`) when the backend says *any*
+   would fix it. Workaround: `canPlay` in `examples/EACP/Audio.cpp` accepts a named
+   `Backend::WebAudio` device whatever its channel count.
+
+7. **On the web, `DeviceManager` starts its recovery thread anyway**, and eacp
+   prints `Thread::start: this platform has no threads` on every launch. Harmless —
+   the body never runs and `join` is a no-op — but it is console noise in every
+   page, and the start could ask `Platform::hasThreads()` first. Not worked around.

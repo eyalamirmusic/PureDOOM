@@ -74,3 +74,7 @@ set_target_properties(PureDoomEACP PROPERTIES
 
 eacp_set_gui_subsystem(PureDoomEACP)
 set_default_target_setting(PureDoomEACP)
+
+if (EMSCRIPTEN)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/Web/Web.cmake)
+endif ()

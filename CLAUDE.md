@@ -189,6 +189,11 @@ cmake --build build --target PureDoomEACP
 - CI builds **Release**, every target, on macOS (universal), Windows x64/ARM64
   under MSVC and clang-cl, and Linux ARM64 under GCC, on every branch. Run
   `Release` once before trusting a green `Debug`.
+- **Web**: `emcmake cmake -G Ninja -B build-web -DCMAKE_BUILD_TYPE=Release`, then
+  target `puredoom-web` lays out `build-web/web-site/` (WebGPU, IWAD embedded,
+  tests off). `.github/workflows/pages.yml` builds it on PRs and deploys it to
+  GitHub Pages from `master`. Web-only code goes behind `__EMSCRIPTEN__` or
+  `examples/EACP/Web/Web.cmake`. Details: `docs/BUILD.md`, "The web build".
 - Details: `docs/BUILD.md`.
 
 ## Testing

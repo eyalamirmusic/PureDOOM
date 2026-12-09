@@ -48,6 +48,13 @@ inline eacp::FilePath ensureIwad()
     if (auto chosen = eacp::getEnv("DOOMWADDIR"))
         return eacp::FilePath {*chosen};
 
+#ifdef PUREDOOM_WEB_IWAD_DIR
+    // The web build has the IWAD embedded in its in-memory file system
+    // (examples/EACP/Web/Web.cmake): a page has no Application Support to keep
+    // a download in, and a blocking fetch there needs JSPI.
+    eacp::setEnv("DOOMWADDIR", PUREDOOM_WEB_IWAD_DIR);
+    return eacp::FilePath {PUREDOOM_WEB_IWAD_DIR};
+#else
     auto options = eacp::OnlineResource::Options {};
     options.info = sharewareIwad();
     options.directory = iwadDirectory();
@@ -56,6 +63,7 @@ inline eacp::FilePath ensureIwad()
     auto directory = eacp::OnlineResource::fetch(options)->parentDirectory();
     eacp::setEnv("DOOMWADDIR", directory.str());
     return directory;
+#endif
 }
 
 // Where the IWAD is once ensureIwad has run, for a test that reads the file

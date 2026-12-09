@@ -86,3 +86,52 @@ Three decisions in that header are deliberate:
   `TestMain` calls `ensureIwad` every time; the first downloads and the rest find
   the copy. CI's runners have the network, and a fetch that fails is an honest
   failure of every booting test rather than a mysterious one.
+
+## The web build
+
+eacp and MakeASound both build for WebAssembly through Emscripten, so the app
+does too: the engine and `PureDoomEACP` compiled to wasm32, drawing through
+eacp's WebGPU backend (the shader EDSL emits WGSL there, so no shader changed),
+with sound through MakeASound's Web Audio backend. With emsdk installed
+(`./emsdk install 7.0.0 && ./emsdk activate 7.0.0`, the release eacp's CI uses):
+
+```bash
+source <emsdk>/emsdk_env.sh
+emcmake cmake -G Ninja -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web --target puredoom-web
+python3 -m http.server -d build-web/web-site 8000   # then open localhost:8000
+```
+
+`puredoom-web` lays out `build-web/web-site/` — the game's page (`index.html`,
+from `examples/EACP/Web/`) and `PureDoomEACP.js`, which carries the wasm and the
+IWAD inside it — and is what `.github/workflows/pages.yml` deploys to GitHub
+Pages. eacp's generic page for the app, `PureDoomEACP.html`, is written beside
+the `.js` in `build-web/examples/EACP/`, and `PureDoomEACP-run` opens it. The
+page needs a browser with WebGPU; only headless Chrome has run it so far.
+
+What is different there, all in `examples/EACP/Web/Web.cmake` unless named:
+
+- **The IWAD is fetched at configure time**, from the URL `Iwad.h` uses, checked
+  against the same SHA-1, kept in `build-web/iwad/` and embedded with
+  `--embed-file` at `/doom/doom1.wad` in the in-memory file system. A page has no
+  Application Support to keep a download in, and `OnlineResource::fetch` blocks,
+  which on the web needs JSPI. `ensureIwad()` points `DOOMWADDIR` at `/doom` when
+  `PUREDOOM_WEB_IWAD_DIR` is defined, and the native path is unchanged.
+- **`-fwasm-exceptions` is set at the root**, before any target: every object in
+  a web link needs the same exception model, and eacp and MakeASound each set it
+  for their own subtree only (eacp gap log, entry 15).
+- **The tests are off by default** (`PUREDOOM_BUILD_TESTS` follows
+  `EMSCRIPTEN`): they fetch the IWAD over the network and run every case in a
+  process of its own.
+- **The loop is the browser's.** `Apps::run` hands control back to the page
+  and the app is constructed on the loop's first turn; `main()` keeps nothing in
+  a local the app needs (the engine copies `argv`), so nothing changed there.
+  The `GPUView`'s continuous rendering is paced by `requestAnimationFrame`.
+- **Audio is pulled on the main thread already**, which is the only thread a
+  page has: the ScriptProcessor callback runs on it between frames, and the SPSC
+  queue works unchanged. The browser starts the `AudioContext` on the first
+  click or key press. Music is the OPL, as natively; MIDI out is MakeASound's
+  null backend. MakeASound reports the Web Audio device with no channels, which
+  `Audio.cpp` works around (MakeASound gap log in `docs/AUDIO.md`, entry 6).
+- **Files are Emscripten's in-memory file system**: `~/.doomrc` and savegames
+  work for the session and are gone on reload.
