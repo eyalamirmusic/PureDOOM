@@ -1,5 +1,7 @@
 #include "../MenuReplay.h"
 
+namespace SimMenuTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -9,3 +11,4 @@ using namespace DoomTests;
 // menus over the title screen and holds every frame against Tests/Goldens/
 // menu.frames; see MenuReplay.h for the script and what it deliberately avoids.
 auto tMenu = test("Sim/menu") = [] { checkMenuMatchesGolden(); };
+} // namespace SimMenuTests

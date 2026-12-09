@@ -19,6 +19,8 @@
 
 #include <Iwad.h>
 
+namespace SimSaveGameTests
+{
 using namespace nano;
 
 namespace
@@ -80,3 +82,4 @@ auto tReadFileFillsTheOwner = test("Sim/readFileFillsItsOwner") = []
     check(contents.magicIsIwad != 0, "the bytes are the IWAD, not zeroes");
 };
 } // namespace
+} // namespace SimSaveGameTests

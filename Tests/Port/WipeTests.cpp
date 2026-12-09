@@ -36,6 +36,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace PortWipeTests
+{
 using namespace nano;
 using namespace PureDoom;
 
@@ -170,3 +172,4 @@ auto tMeltComposites = test("Port/meltCompositesLikeTheEngine") = []
           "the two screens differ over a quarter of the frame throughout");
 };
 } // namespace
+} // namespace PortWipeTests

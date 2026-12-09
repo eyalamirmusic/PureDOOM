@@ -26,6 +26,8 @@
 
 #include <DOOM/Render/Main.h>
 #include <DOOM/Sim/Random.h>
+namespace SimPrimitiveTests
+{
 using namespace nano;
 
 namespace
@@ -485,3 +487,4 @@ auto tMobjInfoTableIsIntact = test("Info/mobjInfoTableIsIntact") = []
 
     checkTable("mobjinfo[]", sum, 0x55b7217727afe6b6ULL);
 };
+} // namespace SimPrimitiveTests

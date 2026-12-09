@@ -49,6 +49,27 @@ endif ()
 option(PUREDOOM_BUILD_EACP_EXAMPLE "" ON)
 option(PUREDOOM_BUILD_TESTS "" ${PUREDOOM_TESTS_DEFAULT})
 
+# Unity builds, named the way eacp, MakeASound, Miro and ESIMD name theirs, and
+# off by default for the same reason they give: a unity build recompiles a whole
+# batch per edit, the wrong trade for an edit-compile loop. CI turns it on.
+#
+# CMAKE_UNITY_BUILD covers every target created from here down - ours, and the
+# dependencies' that never ask for it themselves (nuked-opl3, NanoTest,
+# miniaudio). The four flags beside it are how those projects opt their own
+# targets in. Normal variables rather than cache entries, so turning this back
+# off undoes all of it (every dependency is at CMake 3.13 or later, where
+# option() honours a normal variable of its name).
+option(PUREDOOM_UNITY_BUILD
+        "Compile every target, the dependencies' included, as a unity build" OFF)
+
+if (PUREDOOM_UNITY_BUILD)
+    set(CMAKE_UNITY_BUILD ON)
+    set(EACP_UNITY_BUILD ON)
+    set(MAKEASOUND_UNITY_BUILD ON)
+    set(MIRO_UNITY_BUILD ON)
+    set(ESIMD_UNITY_BUILD ON)
+endif ()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMake")
 
 # C++20, and the *same* C++20 on every toolchain. Set here rather than per

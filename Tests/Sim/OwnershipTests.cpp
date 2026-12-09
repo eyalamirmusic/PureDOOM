@@ -19,6 +19,8 @@
 
 #include <DOOM/Engine/Engine.h>
 
+namespace SimOwnershipTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -67,3 +69,4 @@ auto tResetEngineReleasesTheThinkers =
           "destroying the Engine returned every block its thinkers took");
 };
 } // namespace
+} // namespace SimOwnershipTests

@@ -13,6 +13,8 @@
 
 #include <DOOM/Engine/Engine.h>
 
+namespace SimStateClusterTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -159,3 +161,4 @@ auto tSoundOriginCast = test("StateClusters/degenMobjCastsToMobjPosition") = []
     check(asMobj->pos.z == origin.pos.z, "z survives the cast");
 };
 } // namespace
+} // namespace SimStateClusterTests

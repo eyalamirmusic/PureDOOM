@@ -24,6 +24,8 @@
 
 #include <string_view>
 
+namespace SimCheatTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -106,3 +108,4 @@ auto tCheatIgnoresOtherKeys = test("Cheat/unrelatedKeysDoNotFire") = []
           "ordinary typing does not enter a cheat");
 };
 } // namespace
+} // namespace SimCheatTests

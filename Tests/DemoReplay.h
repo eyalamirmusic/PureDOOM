@@ -31,6 +31,11 @@ struct DemoRun
 // tenth of a second, and nothing in the renderer is briefer than that.
 constexpr auto ticsPerFrameHash = 4;
 
+// Doom::GameState::Level, as doomSimGameState reports it (the GameState enum's
+// first member). Defined once here for the automap, finale and intermission
+// replays, which a unity build compiles into one translation unit.
+constexpr auto gsLevel = 0;
+
 // Plays a demo through to its end, hashing the world after every tic.
 inline DemoRun replayDemo(const std::string& demo)
 {

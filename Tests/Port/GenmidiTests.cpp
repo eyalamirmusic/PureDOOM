@@ -22,6 +22,8 @@
 
 #include <string_view>
 
+namespace PortGenmidiTests
+{
 using namespace nano;
 using namespace PureDoom;
 
@@ -171,3 +173,4 @@ auto tGenmidiRejectsRubbish = test("Port/genmidiRejectsRubbish") = []
     check(!bank.isLoaded(), "and still leaves the bank empty");
 };
 } // namespace
+} // namespace PortGenmidiTests

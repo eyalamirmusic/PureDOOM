@@ -23,6 +23,8 @@
 
 #include "../Common.h"
 
+namespace SimScenarioTests
+{
 using namespace nano;
 
 namespace
@@ -191,3 +193,4 @@ auto tThingLinkingAndBlockmap = test("Sim/scenarioThingLinkingAndBlockmap") = []
           "Mobj::setPosition relinked it into the cell");
 };
 } // namespace
+} // namespace SimScenarioTests

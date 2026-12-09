@@ -1,5 +1,7 @@
 #include "../IntermissionReplay.h"
 
+namespace SimIntermissionTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -36,3 +38,4 @@ auto tIntermissionFrames =
 // broke.
 auto tIntermissionLastDraw = test("Sim/intermissionLastDraw") = []
 { checkIntermissionDataOutlivesItsLastDraw(); };
+} // namespace SimIntermissionTests

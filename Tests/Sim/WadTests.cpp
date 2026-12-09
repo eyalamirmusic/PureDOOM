@@ -27,6 +27,8 @@
 #include <string>
 #include <vector>
 
+namespace SimWadTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -144,3 +146,4 @@ auto tWadDirectory = test("Sim/wadDirectory") = []
     }
 };
 } // namespace
+} // namespace SimWadTests

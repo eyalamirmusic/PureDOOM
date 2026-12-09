@@ -15,6 +15,8 @@
 
 #include "../Common.h"
 
+namespace SimCastCallTests
+{
 using namespace nano;
 
 namespace
@@ -61,3 +63,4 @@ auto tCastNormalAdvance = test("Sim/castNormalAdvance") = []
     check(doomSimCastAttacking() == 0, "a normal walk step is not an attack");
 };
 } // namespace
+} // namespace SimCastCallTests

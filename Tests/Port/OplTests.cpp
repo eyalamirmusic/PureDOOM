@@ -24,6 +24,8 @@
 #include <cmath>
 #include <vector>
 
+namespace PortOplTests
+{
 using namespace nano;
 using namespace PureDoom;
 
@@ -308,3 +310,4 @@ auto tOplVolumeChangesLoudness = test("Port/oplVolumeChangesLoudness") = []
     check(quiet < loud, "and channel volume made the same note quieter");
 };
 } // namespace
+} // namespace PortOplTests

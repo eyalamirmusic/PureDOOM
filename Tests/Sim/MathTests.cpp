@@ -26,6 +26,8 @@
 #include <cstddef>
 #include <type_traits>
 
+namespace SimMathTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -332,3 +334,4 @@ auto tLittleEndianPreservesType = test("Math/littleEndianPreservesWidth") = []
 // &randomness().playIndex with itself. The behaviour it also covered, that
 // forPlay() advances playIndex, is asserted by Random/indexAdvances above.)
 } // namespace
+} // namespace SimMathTests

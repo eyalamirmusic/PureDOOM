@@ -17,6 +17,8 @@
 #include <DOOM/Sim/Random.h>
 #include <DOOM/Wad/WadFile.h>
 
+namespace SimEngineTests
+{
 using namespace nano;
 using namespace Doom;
 
@@ -76,3 +78,4 @@ auto tResetEngineIsGenuine = test("Engine/resetEngineMakesAFreshInstance") = []
           "the post-reset engine's random is clean, not carried over");
 };
 } // namespace
+} // namespace SimEngineTests

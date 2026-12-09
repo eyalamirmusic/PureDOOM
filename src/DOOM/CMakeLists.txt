@@ -382,11 +382,24 @@ endif ()
 # is why the rewritten sources below are compiled with warnings on instead. New
 # code is held to eacp's standard from its first line; vanilla is not held to
 # anything until someone rewrites it.
+#
+# The warnings-on half is set on the target rather than per file: CMake keeps
+# any source with its own COMPILE_OPTIONS out of a unity batch, which left
+# every engine .cpp compiled alone under PUREDOOM_UNITY_BUILD. The vanilla list
+# is headers alone today, so the target-wide flags reach exactly the files the
+# per-file ones did; a .cpp added to it would keep its /w and simply stay out of
+# the batches.
 set_source_files_properties(${DOOM_VANILLA_SOURCES} DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         PROPERTIES COMPILE_OPTIONS "${DOOM_WARNINGS_OFF}")
 
-set_source_files_properties(${DOOM_REWRITTEN_SOURCES} DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-        PROPERTIES COMPILE_OPTIONS "${DOOM_WARNINGS_ON}")
+target_compile_options(doom-engine PRIVATE ${DOOM_WARNINGS_ON})
+
+# Host.cpp is the one engine file a unity batch cannot hold. On Windows it
+# defines _CRT_SECURE_NO_WARNINGS and NOMINMAX, which only work ahead of the
+# first CRT header, and then includes <windows.h>, whose macros would reach
+# every file after it in the batch.
+set_source_files_properties(Host/Host.cpp DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 
 # The simulation is not strictly integer-only: FixedDiv2 divides through a double
 # (Math/Fixed), and the demos replay because that is the same IEEE-754 operation

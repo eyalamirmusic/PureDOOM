@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <cstdio>
 
+namespace SimReplayTests
+{
 using namespace nano;
 using namespace DoomTests;
 
@@ -108,3 +110,4 @@ auto tSecondLevelLoadsClean = test("Sim/aDifferentLevelLoadsOverThePrevious") = 
           "demo2 after demo1 is the same length as its golden");
 };
 } // namespace
+} // namespace SimReplayTests
