@@ -32,8 +32,22 @@ endif ()
 
 project(PureDOOM)
 
+# The web build (docs/BUILD.md, "The web build"). Every object in a web link
+# has to be compiled with wasm's own exceptions, and eacp and MakeASound each
+# set that for their own subtree only, so it is set here too, before any target
+# of ours exists. The suites are off by default there: they fetch the IWAD over
+# the network and run each case in its own native process, neither of which a
+# page offers.
+set(PUREDOOM_TESTS_DEFAULT ON)
+
+if (EMSCRIPTEN)
+    add_compile_options(-fwasm-exceptions)
+    add_link_options(-fwasm-exceptions)
+    set(PUREDOOM_TESTS_DEFAULT OFF)
+endif ()
+
 option(PUREDOOM_BUILD_EACP_EXAMPLE "" ON)
-option(PUREDOOM_BUILD_TESTS "" ON)
+option(PUREDOOM_BUILD_TESTS "" ${PUREDOOM_TESTS_DEFAULT})
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMake")
 

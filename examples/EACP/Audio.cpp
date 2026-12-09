@@ -57,6 +57,16 @@ int chooseSampleRate(const MakeASound::DeviceInfo& output)
     return best;
 }
 
+// Web Audio's default device takes any channel count, which MakeASound reports
+// as none at all (miniaudio's "0 means any"), so on that backend a device that
+// was found is one that plays (the MakeASound gap log in docs/AUDIO.md).
+bool canPlay(const MakeASound::DeviceInfo& output)
+{
+    return output.outputChannels > 0
+           || (output.backend == MakeASound::Backend::WebAudio
+               && !output.name.empty());
+}
+
 bool namesASynth(const std::string& name)
 {
     auto lowered = name;
@@ -89,7 +99,7 @@ void Audio::openDevice()
     {
         auto output = devices.getDefaultOutputDevice();
 
-        if (output.outputChannels <= 0)
+        if (!canPlay(output))
         {
             report("PureDoom: no audio output device; the game runs silent\n");
             return;
