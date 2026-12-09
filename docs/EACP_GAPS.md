@@ -291,6 +291,17 @@ first run. `EACP_PLAN.md` Part 2 holds the full write-ups.
     reported alongside. Workaround: `Iwad.h` uses `Freshness::trust`, which is right
     for a file that never changes but means the general case — a resource that
     *does* change, wanted offline — has no correct setting yet.
+15. **On the web, `-fwasm-exceptions` reaches eacp's own subtree only.**
+    `CMake/Web.cmake` sets it with `add_compile_options`/`add_link_options`, which
+    are directory-scoped, so as a CPM dependency it covers eacp's targets and not
+    the consumer's — yet its own comment says every object in a web link must be
+    compiled with it. A consumer has to know to repeat it before its first target
+    (MakeASound does the same for itself). An exported `eacp_web_setup()` to call
+    at the top, or an `INTERFACE` compile and link option on `eacp-core`, would
+    carry it. Workaround: the root `CMakeLists.txt` sets both under `EMSCRIPTEN`.
+    Related and smaller: there is no helper for an app's data files on the web,
+    so `examples/EACP/Web/Web.cmake` passes `--embed-file` itself
+    (`docs/BUILD.md`, "The web build").
 
 ## Interface findings
 
