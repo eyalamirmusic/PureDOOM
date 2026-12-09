@@ -166,7 +166,7 @@ jobs:
           max-size: 1G
           evict-old-files: job
           install: ${{ runner.os == 'Windows' && 'binary' || 'detect' }}
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          save: true
 
       # The build dependencies eacp's and MakeASound's own Linux CI install:
       # Wayland, X11/XCB and the font stack for eacp's Graphics module, curl for
