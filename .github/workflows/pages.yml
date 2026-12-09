@@ -1,0 +1,112 @@
+# Builds the web version of PureDoomEACP (docs/BUILD.md, "The web build") and
+# publishes it to GitHub Pages: the game's own page, index.html, beside
+# PureDoomEACP.js, which carries the wasm and the shareware IWAD inside it.
+#
+# Every pull request into master builds it, so a change that breaks the web
+# build is seen before it lands; only a push to master deploys. The repository's
+# Pages source must be set to "GitHub Actions" (Settings > Pages) for the deploy
+# job to have somewhere to go.
+#
+# This mirrors eacp's own Pages workflow, which is where the web target comes
+# from: emsdk checked out at a release tag and installing that same release, and
+# Release, since the page is what people play. Keep EMSCRIPTEN_VERSION in step
+# with the release eacp's build-web lane uses.
+name: Pages
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+    types: [ opened, synchronize ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the web version
+    runs-on: ubuntu-latest
+
+    # One build per branch at a time; a newer push supersedes an older one.
+    concurrency:
+      group: pages-build-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: true
+
+    env:
+      EMSCRIPTEN_VERSION: 7.0.0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja and Emscripten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          git clone --depth 1 --branch "$EMSCRIPTEN_VERSION" https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+          "$HOME/emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
+          echo "EMSDK=$HOME/emsdk" >> "$GITHUB_ENV"
+          "$HOME/emsdk/upstream/emscripten/em++" --version
+
+      # What a build adds to Emscripten's cache beyond the prebuilt sysroot is
+      # the emdawnwebgpu port eacp-gpu uses (and the FreeType and HarfBuzz ports
+      # eacp-text uses): sources fetched from GitHub on first use, and the
+      # libraries built from them. Fixed per release, so keyed on it alone.
+      - name: Cache the Emscripten ports
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: emscripten-ports-${{ env.EMSCRIPTEN_VERSION }}
+          path: |
+            ~/emsdk/upstream/emscripten/cache/ports
+            ~/emsdk/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/libemdawnwebgpu-*
+
+      # The tests are off on the web by default (the root CMakeLists.txt says
+      # why), so this builds the engine and the app. Configure also fetches
+      # doom1.wad and checks its hash (examples/EACP/Web/Web.cmake).
+      - name: Configure
+        run: >
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+
+      # The same warning report tests.yml makes for the native rows: counted,
+      # not enforced.
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build --target puredoom-web 2>&1 | tee build-log.txt
+          count=$(grep -c 'warning:' build-log.txt || true)
+          echo "Warnings: $count"
+          echo "### Web, Emscripten: $count warning(s)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Skipped on a pull request: it asks the repository for its Pages site,
+      # which a PR run neither needs nor may have yet.
+      - uses: actions/configure-pages@v6
+        if: github.event_name != 'pull_request'
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web-site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
