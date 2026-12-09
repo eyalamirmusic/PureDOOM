@@ -55,7 +55,7 @@ jobs:
           key: web-emscripten-release
           max-size: 1G
           evict-old-files: job
-          save: true
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
       - name: Install Ninja and Emscripten
         run: |
