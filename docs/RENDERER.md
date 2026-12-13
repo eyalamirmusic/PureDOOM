@@ -256,6 +256,62 @@ for one is a window capture with `MTL_DEBUG_LAYER=1` on: on Apple silicon a dept
 test appears to work with no attachment at all, so a picture that looks right is only
 half the evidence and a silent validation layer is the other half.
 
+## Touch controls
+
+On a phone or a tablet the port draws its own controls over the frame and plays
+by them. They are on where `Graphics::primaryPointerIsTouch()` says a finger is
+how the device is worked (iOS and Android; on the web, a browser whose primary
+pointer is coarse - a phone's or a tablet's, not a desktop's with a touch
+screen), asked every refresh because a browser's answer can change under it. A
+desktop never sees them unless asked:
+
+- **`PUREDOOM_TOUCH_CONTROLS=1`** in the environment forces them on, `0` off,
+  whatever the device says. On a desktop the mouse is then one finger, so every
+  control can be tried with it (one at a time).
+- **`?touch=1`** / **`?touch=0`** on the web page's address does the same, and
+  wins over the environment.
+
+The layout (`layoutTouchControls`) is laid out inside the view's safe area and
+sized off its shorter side, so portrait and landscape get controls of one size:
+
+- **Left half: a floating stick.** A finger anywhere there puts the stick's centre
+  under it. Up and down hold DOOM's forward and back keys (W and S, as
+  `configureDefaults` binds them), with hysteresis; left and right **turn**,
+  analog and squared past a deadzone, fed into the mouse's movement so it reaches
+  the engine once a tic through `flushMouse` like the mouse's does, and the aim
+  prediction runs ahead on it the same way. A second finger on the left looks.
+- **Right half: drag to turn**, by the horizontal distance; and the thumb's
+  cluster at the bottom right - **FIRE** (Ctrl), **USE** (Space), **WPN** (the
+  next owned weapon's number key, from `Engine::weaponSlots`) and **RUN** (a
+  toggle holding Shift, drawn amber while on).
+- **Top corners: MENU** (Escape) and **MAP** (Tab).
+- **In the menu** the stick steps the arrows, repeating as a held key does, and
+  any tap that did not step chooses (Enter). A message waiting for y or n shows
+  **YES** and **NO** instead, and nothing else answers it. Outside a level and
+  the menu - the attract loop, the intermission, the finale - a finger holds
+  Space for as long as it is down, which is what opens the menu from the title
+  and what the intermission and the finale read off the tic's command to skip.
+
+Fingers are tracked by eacp's touch id, so the stick, a look drag and the
+buttons all work at once; a key two fingers hold comes up when the last one
+lifts. Any change of mode lets go of every key the controls hold and leaves the
+fingers that are down inert until they lift, so the finger that opened the menu
+does not also choose in it. While the controls are on, the mouse never locks
+and never fires.
+
+The split is the usual one: `TouchControls` (`TouchControls.h/.cpp`) is the
+whole state machine and the layout as data, touching neither the GPU nor the
+engine - it turns fingers into `TouchKeyAction`s and a turn, which `View`
+posts as the keyboard's keys are posted - and `Tests/Port/TouchTests.cpp`
+drives it with made-up fingers. `TouchOverlay` draws it: one `TouchShader` quad
+per control, a rounded rect (a circle for the round ones) with a one-point
+antialiased ring and its label from a 5x7 bitmap font sampled nearest. It is the
+one shader here that draws in colour from the start, so it is drawn **last, in
+the pass that presents** - after the resolve, after the capture is blitted, never
+into the capture, so a melt slides away the frame and not the controls - and
+alpha-blended over a frame that holds no palette index any more. It has no golden,
+like every shader here.
+
 ## Measuring the renderer
 
 ```bash

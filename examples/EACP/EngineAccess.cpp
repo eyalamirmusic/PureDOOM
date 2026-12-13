@@ -7,6 +7,7 @@
 #include <DOOM/DOOM.h>
 #include <DOOM/doomtype.h>
 #include <DOOM/Game/ConfigTypes.h>
+#include <DOOM/Game/DemoState.h>
 #include <DOOM/Game/GameClock.h>
 #include <DOOM/Game/GameDefs.h>
 #include <DOOM/Game/GameFlow.h>
@@ -1980,5 +1981,78 @@ Array<HudSprite, hudSpriteCount> hudSprites()
     }
 
     return out;
+}
+
+bool menuActive()
+{
+    return Doom::overlayState().menuactive || Doom::menuState().messageToPrint != 0;
+}
+
+bool menuAwaitsYesNo()
+{
+    const auto& menu = Doom::menuState();
+
+    return menu.messageToPrint != 0 && menu.messageNeedsInput;
+}
+
+bool playingLevel()
+{
+    return Doom::gameFlow().gamestate == Doom::GameState::Level
+           && !Doom::demoState().demoplayback;
+}
+
+namespace
+{
+int slotOf(Doom::WeaponType weapon)
+{
+    switch (weapon)
+    {
+        case Doom::WeaponType::Fist:
+        case Doom::WeaponType::Chainsaw:
+            return 1;
+        case Doom::WeaponType::Pistol:
+            return 2;
+        case Doom::WeaponType::Shotgun:
+        case Doom::WeaponType::SuperShotgun:
+            return 3;
+        case Doom::WeaponType::Chaingun:
+            return 4;
+        case Doom::WeaponType::Missile:
+            return 5;
+        case Doom::WeaponType::Plasma:
+            return 6;
+        case Doom::WeaponType::Bfg:
+            return 7;
+        case Doom::WeaponType::NumWeapons:
+        case Doom::WeaponType::NoChange:
+            return 0;
+    }
+
+    return 0;
+}
+} // namespace
+
+WeaponSlots weaponSlots()
+{
+    auto& players = Doom::playerState();
+    const auto& player = players.players[players.consoleplayer];
+
+    auto slots = WeaponSlots {};
+    auto shown = player.pendingweapon == Doom::WeaponType::NoChange
+                     ? player.readyweapon
+                     : player.pendingweapon;
+
+    slots.current = std::max(1, slotOf(shown));
+
+    for (auto i = 0; i < Doom::numWeapons; ++i)
+    {
+        auto slot = slotOf(static_cast<Doom::WeaponType>(i));
+
+        if (slot > 0 && player.weaponowned[i])
+            slots.owned[slot - 1] = true;
+    }
+
+    slots.owned[0] = true;
+    return slots;
 }
 } // namespace PureDoom::Engine

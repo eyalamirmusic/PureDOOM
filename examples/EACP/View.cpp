@@ -1,8 +1,42 @@
 #include "View.h"
 #include "Layout.h"
 
+#include <eacp/Core/Utils/Environment.h>
+
+#include <eacp/Graphics/Window/Display.h>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 namespace PureDoom
 {
+#ifdef __EMSCRIPTEN__
+// ?touch=1 or ?touch=0 on the page's address: 1, 0, or -1 for neither.
+// clang-format off
+EM_JS(int, pureDoomTouchQuery, (), {
+    if (typeof location === 'undefined')
+        return -1;
+
+    const value = new URLSearchParams(location.search).get('touch');
+    return value === '1' ? 1 : value === '0' ? 0 : -1;
+});
+// clang-format on
+#endif
+
+static std::optional<bool> readTouchOverride()
+{
+#ifdef __EMSCRIPTEN__
+    if (auto query = pureDoomTouchQuery(); query >= 0)
+        return query == 1;
+#endif
+
+    if (auto value = eacp::getEnv("PUREDOOM_TOUCH_CONTROLS"))
+        return parseTouchOverride(*value);
+
+    return std::nullopt;
+}
+
 // A fresh level or a teleport moves the camera somewhere else entirely, and
 // there is nothing to interpolate across that.
 static bool jumped(const Engine::Camera& from, const Engine::Camera& to)
@@ -94,6 +128,14 @@ View::View()
     // nothing-has-slid the blit multiplies away rather than at whatever the
     // texture was created over.
     wipeOffsetTexture.update(wipeOffsets.data());
+
+    touchOverlay.prepare(sampleCount());
+    touchOverride = readTouchOverride();
+    touchControls.nextWeapon = []
+    {
+        auto slots = Engine::weaponSlots();
+        return nextWeaponKey(slots.owned, slots.current);
+    };
 }
 
 void View::prepareShader(DoomShader& shader) const
@@ -116,7 +158,7 @@ void View::prepareTargetShader(GPU::ShaderProgram& shader,
                    blend,
                    GPU::pixelFormatFor(worldTargetFormat));
 }
-void View::update(Threads::FrameTime)
+void View::update(Threads::FrameTime time)
 {
     // Ahead of the early return below: the device wants feeding on every
     // refresh, not only on the ones a tic falls on.
@@ -125,6 +167,8 @@ void View::update(Threads::FrameTime)
     // Ahead of it too: the buttons are posted as they arrive, and the movement
     // gathered here is what the aim runs ahead on between tics.
     pollInput();
+    updateTouchControls(time.delta);
+    postTouchInput();
 
     // One reading of the engine's clock answers both of the questions the
     // frame has for it: whether a tic is due, and how far into the tic the
@@ -259,6 +303,7 @@ void View::render(GPU::Frame& frame)
             captureValid = false;
         }
 
+        drawTouchControls(screenPass, bounds);
         frameChanged = false;
         return;
     }
@@ -336,11 +381,16 @@ void View::render(GPU::Frame& frame)
         auto screenPass = frame.beginPass({Graphics::Color::black()});
         drawCapture(screenPass, bounds, dst, false);
         captureValid = true;
+
+        // After the capture rather than inside it: a melt slides away the
+        // frame, not the hands holding the controls.
+        drawTouchControls(screenPass, bounds);
     }
     else
     {
         auto pass = frame.beginPass({Graphics::Color::black()});
         compose(pass);
+        drawTouchControls(pass, bounds);
     }
 
     frameChanged = false;
@@ -781,6 +831,10 @@ void View::handleInputEvent(const Graphics::GameInputFrame& frame,
             return;
 
         case InputEventType::MouseDown:
+            // With the touch controls up the mouse is a finger (mouseDown).
+            if (touchEnabled)
+                return;
+
             // The click that locks the mouse is not a shot.
             if (!isAiming())
                 setAiming(true);
@@ -835,5 +889,93 @@ void View::setAiming(bool aiming)
 {
     if (auto* host = getWindow())
         host->setMouseLocked(aiming);
+}
+
+void View::updateTouchControls(double seconds)
+{
+    auto enabled = touchOverride.value_or(Graphics::primaryPointerIsTouch());
+
+    if (enabled != touchEnabled)
+    {
+        touchEnabled = enabled;
+        setHandlesTouchEvents(enabled);
+
+        if (enabled)
+            setAiming(false);
+        else
+            touchControls.cancelAll();
+    }
+
+    if (!touchEnabled)
+        return;
+
+    touchControls.setLayout(getLocalBounds(), getSafeAreaInsets());
+    touchControls.setMode(touchMode());
+    touchControls.advance(seconds);
+}
+
+// Posted as the keyboard's are, as they arrive; the turn joins the mouse's
+// movement, which flushMouse hands over once a tic.
+void View::postTouchInput()
+{
+    for (const auto& action: touchControls.takeKeys())
+    {
+        if (action.down)
+            Doom::keyDown(action.key);
+        else
+            Doom::keyUp(action.key);
+    }
+
+    mouseMovement.x += touchControls.takeTurn();
+}
+
+TouchMode View::touchMode() const
+{
+    if (Engine::menuAwaitsYesNo())
+        return TouchMode::Prompt;
+
+    if (Engine::menuActive())
+        return TouchMode::Menu;
+
+    return Engine::playingLevel() ? TouchMode::Game : TouchMode::Other;
+}
+
+void View::drawTouchControls(GPU::RenderPass& pass, const Graphics::Rect& bounds)
+{
+    if (touchEnabled)
+        touchOverlay.draw(pass, bounds, touchControls);
+}
+
+void View::touchBegan(const Graphics::TouchEvent& event)
+{
+    touchControls.touchBegan(event.id, event.pos);
+}
+
+void View::touchMoved(const Graphics::TouchEvent& event)
+{
+    touchControls.touchMoved(event.id, event.pos);
+}
+
+void View::touchEnded(const Graphics::TouchEvent& event)
+{
+    touchControls.touchEnded(event.id, event.pos);
+}
+
+void View::mouseDown(const Graphics::MouseEvent& event)
+{
+    if (touchEnabled)
+        touchControls.touchBegan(mouseFingerId, event.pos);
+}
+
+void View::mouseDragged(const Graphics::MouseEvent& event)
+{
+    if (touchEnabled)
+        touchControls.touchMoved(mouseFingerId, event.pos);
+}
+
+void View::mouseUp(const Graphics::MouseEvent& event)
+{
+    if (touchEnabled)
+        touchControls.touchEnded(mouseFingerId, event.pos);
 }
 } // namespace PureDoom

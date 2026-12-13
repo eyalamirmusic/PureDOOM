@@ -381,4 +381,23 @@ void snapshotTic();
 // The player's weapon and muzzle flash, one entry per slot, so a caller can
 // match a slot against the one it saw last tic and interpolate between them.
 Array<HudSprite, hudSpriteCount> hudSprites();
+
+// What the touch controls ask of the screen (TouchControls.h, TouchMode): the
+// menu, or a message box, is up; the message box is one waiting for y or n; a
+// level is being played by the player rather than by a demo.
+bool menuActive();
+bool menuAwaitsYesNo();
+bool playingLevel();
+
+// The console player's weapons by DOOM's number keys: the slot the weapon in
+// hand (or the one being raised) is on, 1 to 7, and which slots hold anything.
+// The chainsaw shares slot 1 with the fist and the super shotgun slot 3 with
+// the shotgun, as the keys do.
+struct WeaponSlots
+{
+    int current = 1;
+    Array<bool, 7> owned;
+};
+
+WeaponSlots weaponSlots();
 } // namespace PureDoom::Engine

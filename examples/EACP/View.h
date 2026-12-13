@@ -11,6 +11,8 @@
 #include "ResolveShader.h"
 #include "ScreenShader.h"
 #include "Textures.h"
+#include "TouchControls.h"
+#include "TouchOverlay.h"
 #include "WipeShader.h"
 #include "WorldShader.h"
 
@@ -215,6 +217,29 @@ struct View final : GPU::GPUView
     bool isAiming() const;
     void setAiming(bool aiming);
 
+    // The on-screen controls (docs/RENDERER.md, "Touch controls"): on where the
+    // device's primary pointer is a finger, or where PUREDOOM_TOUCH_CONTROLS or
+    // the web page's ?touch= says so. Asked once a refresh, because a browser's
+    // answer can change under it (a desktop browser emulating a phone).
+    void updateTouchControls(double seconds);
+    void postTouchInput();
+    TouchMode touchMode() const;
+
+    // Last in the pass that presents, over everything (TouchShader).
+    void drawTouchControls(GPU::RenderPass& pass, const Graphics::Rect& bounds);
+
+    void touchBegan(const Graphics::TouchEvent& event) override;
+    void touchMoved(const Graphics::TouchEvent& event) override;
+    void touchEnded(const Graphics::TouchEvent& event) override;
+
+    // With the controls on, the mouse is one more finger - which is how they
+    // are tried on a desktop, and how a browser that hands a finger over as the
+    // mouse still plays - rather than the aim.
+    void mouseDown(const Graphics::MouseEvent& event) override;
+    void mouseDragged(const Graphics::MouseEvent& event) override;
+    void mouseUp(const Graphics::MouseEvent& event) override;
+
+    static constexpr int mouseFingerId = -1000;
     static constexpr float mouseSpeed = 4.0f;
 
     ScreenShader screenShader;
@@ -321,6 +346,11 @@ struct View final : GPU::GPUView
     // because it is the view that is called once a display refresh, and the
     // engine's mixer has to be pulled from the same thread that steps it.
     Audio audio;
+
+    TouchControls touchControls;
+    TouchOverlay touchOverlay;
+    std::optional<bool> touchOverride;
+    bool touchEnabled = false;
 
     // The App's, which outlives the view's use of it; null until it is handed
     // over.

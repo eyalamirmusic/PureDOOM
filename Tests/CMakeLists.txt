@@ -53,7 +53,9 @@ nano_add_executable(SimTests
         Port/WipeTests.cpp
         Port/GenmidiTests.cpp
         Port/OplTests.cpp
+        Port/TouchTests.cpp
         ${CMAKE_SOURCE_DIR}/examples/EACP/EngineAccess.cpp
+        ${CMAKE_SOURCE_DIR}/examples/EACP/TouchControls.cpp
         ${CMAKE_SOURCE_DIR}/examples/EACP/Genmidi.cpp
         ${CMAKE_SOURCE_DIR}/examples/EACP/OplPlayer.cpp
         TARGETS doom-sim-probe)

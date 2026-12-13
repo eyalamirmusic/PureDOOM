@@ -177,3 +177,8 @@ What is different there, all in `examples/EACP/Web/Web.cmake` unless named:
   `Audio.cpp` works around (MakeASound gap log in `docs/AUDIO.md`, entry 6).
 - **Files are Emscripten's in-memory file system**: `~/.doomrc` and savegames
   work for the session and are gone on reload.
+- **A phone or a tablet gets on-screen touch controls** where the browser says
+  its primary pointer is coarse; `?touch=1` on the page's address forces them on
+  and `?touch=0` off (`docs/RENDERER.md`, "Touch controls"). The page opts into
+  `viewport-fit=cover`, so the safe area eacp reads is the notch's and the home
+  indicator's.

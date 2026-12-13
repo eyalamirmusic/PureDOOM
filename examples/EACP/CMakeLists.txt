@@ -48,6 +48,11 @@ add_executable(PureDoomEACP
         ResolveShader.h
         ScreenShader.h
         Textures.h
+        TouchControls.h
+        TouchControls.cpp
+        TouchOverlay.h
+        TouchOverlay.cpp
+        TouchShader.h
         View.h
         View.cpp
         WipeShader.h
